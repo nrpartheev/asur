@@ -1,0 +1,17 @@
+id: security-txt
+info:
+  name: Security.txt Present
+  severity: info
+  description: A security.txt file exists. This is good practice — it provides a disclosure policy for researchers.
+  tags: [info, security-policy]
+  category: Security Posture
+http:
+  - method: GET
+    path: "/.well-known/security.txt"
+    matchers:
+      - type: status
+        status: [200]
+      - type: word
+        part: body
+        words: ["Contact:"]
+    matcher_condition: and

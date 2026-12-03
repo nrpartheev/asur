@@ -1,0 +1,15 @@
+id: directory-listing
+info:
+  name: Directory Listing Enabled
+  severity: medium
+  description: The web server is configured to list directory contents, potentially exposing sensitive files and application structure.
+  tags: [misconfiguration, exposure]
+  category: Misconfiguration
+http:
+  - method: GET
+    path: "/"
+    matchers:
+      - type: word
+        part: body
+        words: ["Index of /", "Directory listing for", "Parent Directory"]
+    matcher_condition: or

@@ -1,0 +1,21 @@
+id: exposed-env-file
+info:
+  name: Exposed .env File
+  severity: critical
+  description: The .env file is publicly accessible. It likely contains database credentials, API keys, and application secrets.
+  tags: [exposure, secrets, credentials]
+  category: Sensitive Data Exposure
+http:
+  - method: GET
+    path: "/.env"
+    matchers:
+      - type: word
+        part: body
+        words: ["APP_KEY", "DB_PASSWORD", "SECRET", "PASSWORD", "API_KEY", "TOKEN"]
+      - type: status
+        status: [200]
+    matcher_condition: and
+    extract:
+      - regex: "([A-Z_]+=.+)"
+        part: body
+        name: env_var

@@ -1,0 +1,17 @@
+id: cors-wildcard
+info:
+  name: CORS Wildcard Origin
+  severity: medium
+  description: The server responds with Access-Control-Allow-Origin set to wildcard (*), allowing any origin to make cross-origin requests. This can expose sensitive APIs to attacker-controlled pages.
+  tags: [cors, misconfiguration]
+  category: Misconfiguration
+http:
+  - method: GET
+    path: "/"
+    headers:
+      Origin: "https://evil.example.com"
+    matchers:
+      - type: word
+        part: headers
+        words: ["access-control-allow-origin: *"]
+    matcher_condition: and

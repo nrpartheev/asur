@@ -1,0 +1,17 @@
+id: exposed-ds-store
+info:
+  name: Exposed .DS_Store File
+  severity: medium
+  description: A macOS .DS_Store file is publicly accessible. It contains directory structure metadata that reveals filenames and folder layouts of the web root.
+  tags: [exposure, macos, information-disclosure]
+  category: Information Disclosure
+http:
+  - method: GET
+    path: "/.DS_Store"
+    matchers:
+      - type: status
+        status: [200]
+      - type: word
+        part: body
+        words: ["Bud1", "\x00\x00\x00\x01"]
+    matcher_condition: or

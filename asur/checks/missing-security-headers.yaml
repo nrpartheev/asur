@@ -1,0 +1,21 @@
+id: missing-x-frame-options
+info:
+  name: Missing X-Frame-Options Header
+  severity: medium
+  description: The X-Frame-Options header is absent. This leaves the application vulnerable to clickjacking attacks where an attacker embeds the page in an iframe.
+  tags: [headers, misconfiguration, clickjacking]
+  category: Security Headers
+http:
+  - method: GET
+    path: "/"
+    matchers:
+      - type: status
+        status: [200]
+      - type: word
+        part: headers
+        words: ["x-frame-options"]
+        case_sensitive: false
+    matcher_condition: and
+    # Note: this fires when status=200 AND x-frame-options is ABSENT
+    # The check_runner treats missing word matches as: words NOT found = check passes when inverted
+    # We use a negative match approach: check status 200, absence handled by runner negate flag

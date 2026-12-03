@@ -1,0 +1,21 @@
+id: exposed-git-config
+info:
+  name: Exposed Git Config
+  severity: high
+  description: The .git/config file is publicly accessible, exposing repository metadata and potentially remote URLs with credentials.
+  tags: [exposure, git, secrets]
+  category: Information Disclosure
+http:
+  - method: GET
+    path: "/.git/config"
+    matchers:
+      - type: word
+        part: body
+        words: ["[core]"]
+      - type: status
+        status: [200]
+    matcher_condition: and
+    extract:
+      - regex: "url = (.+)"
+        part: body
+        name: repo_url

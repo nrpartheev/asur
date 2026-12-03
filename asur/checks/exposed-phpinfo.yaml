@@ -1,0 +1,26 @@
+id: exposed-phpinfo
+info:
+  name: PHPInfo Page Exposed
+  severity: high
+  description: A phpinfo() page is publicly accessible. It reveals the full PHP configuration, installed modules, environment variables, and server paths — a goldmine for attackers.
+  tags: [php, exposure, information-disclosure]
+  category: Information Disclosure
+http:
+  - method: GET
+    path: "/phpinfo.php"
+    matchers:
+      - type: word
+        part: body
+        words: ["PHP Version", "phpinfo()"]
+      - type: status
+        status: [200]
+    matcher_condition: and
+  - method: GET
+    path: "/info.php"
+    matchers:
+      - type: word
+        part: body
+        words: ["PHP Version", "phpinfo()"]
+      - type: status
+        status: [200]
+    matcher_condition: and

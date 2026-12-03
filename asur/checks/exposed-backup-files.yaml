@@ -1,0 +1,38 @@
+id: exposed-backup-files
+info:
+  name: Exposed Backup File
+  severity: high
+  description: A backup archive or database dump is publicly accessible. These files often contain source code, credentials, and full database contents.
+  tags: [backup, exposure, secrets]
+  category: Sensitive Data Exposure
+http:
+  - method: GET
+    path: "/backup.zip"
+    matchers:
+      - type: status
+        status: [200]
+  - method: GET
+    path: "/backup.tar.gz"
+    matchers:
+      - type: status
+        status: [200]
+  - method: GET
+    path: "/db.sql"
+    matchers:
+      - type: status
+        status: [200]
+  - method: GET
+    path: "/database.sql"
+    matchers:
+      - type: status
+        status: [200]
+  - method: GET
+    path: "/site.zip"
+    matchers:
+      - type: status
+        status: [200]
+  - method: GET
+    path: "/www.zip"
+    matchers:
+      - type: status
+        status: [200]
