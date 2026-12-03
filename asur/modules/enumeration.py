@@ -247,7 +247,11 @@ def enumerate_directories(
 
     scan_url = url or target.base_url
     log_file = paths["logs"] / "gobuster_dir.log"
-    output_file = paths["discovery"] / "directories_raw.txt"
+
+    # Unique output file per URL — prevents scans overwriting each other
+    import hashlib as _hashlib
+    url_slug = _hashlib.md5(scan_url.encode()).hexdigest()[:8]
+    output_file = paths["discovery"] / f"directories_raw_{url_slug}.txt"
 
     cmd = [
         gobuster, "dir",
@@ -255,7 +259,11 @@ def enumerate_directories(
         "-w", str(wl),
         "-t", str(threads),
         "--timeout", f"{timeout}s",
-        "-s", status_codes,
+        # Gobuster 3.6+ sets --status-codes-blacklist=404 by default.
+        # Passing -s conflicts with that default. Fix: clear the blacklist
+        # with -b "" and use -s for the codes we want, OR just drop -s and
+        # only use -b to block 404 (cleaner for 3.6+).
+        "-b", "404,429",   # blacklist — everything else passes through
         "-x", extensions,
         "--no-color",
         "-o", str(output_file),
